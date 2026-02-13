@@ -1,61 +1,57 @@
-const Account = require("../models/Account");
+const Account = require('../models/Account');
 
-// Create Account
+// Create a new account
 exports.createAccount = async (req, res) => {
   try {
-    const account = new Account(req.body);
-    await account.save();
-    res.status(201).json({ message: "Account Created Successfully" });
+    const { accountNumber, cardPin, balance, atmCardNo, holderName } = req.body;
+    const newAccount = new Account({ accountNumber, cardPin, balance, atmCardNo, holderName });
+    await newAccount.save();
+    res.status(201).json(newAccount);
   } catch (error) {
-    res.status(400).json({ error: error.message });
+    res.status(400).json({ message: error.message });
   }
 };
 
-// Check Balance
-exports.checkBalance = async (req, res) => {
-  const { accountNumber, cardPin } = req.body;
+// Get all accounts
 
-  const account = await Account.findOne({ accountNumber, cardPin });
+exports.getAllAccounts = async (req, res) => {
+try {
+  const accounts = await Account.find();
+res.status(200).json(accounts);
+} catch (error) {
+res.status(500).json({ message: error.message });
+}}; 
 
-  if (!account) {
-    return res.status(400).json({ message: "Invalid Account Details" });
-  }
+exports.getAccountById = async (req, res) => {
+try {
+const account = await Account.findById(req.params.id);
+if (!account) {
+  return res.status(404).json({ message: 'Account not found' });
+}
+res.status(200).json(account);}
+catch (error) {
+res.status(500).json({ message: error.message });
+}};
 
-  res.json({ balance: account.balance });
-};
+exports.updateAccount = async (req, res) => {
+try {
+const account = await Account.findByIdAndUpdate(req.params.id, req.body, { new: true });
+if (!account) {
+return res.status(404).json({ message: 'Account not found' });
+}
+res.status(200).json(account);}
+catch (error) {
+res.status(500).json({ message: error.message });
+}};
 
-// Deposit
-exports.deposit = async (req, res) => {
-  const { accountNumber, amount } = req.body;
 
-  const account = await Account.findOne({ accountNumber });
-
-  if (!account) {
-    return res.status(400).json({ message: "Account Not Found" });
-  }
-
-  account.balance += amount;
-  await account.save();
-
-  res.json({ message: "Deposit Successful", balance: account.balance });
-};
-
-// Withdraw
-exports.withdraw = async (req, res) => {
-  const { accountNumber, amount } = req.body;
-
-  const account = await Account.findOne({ accountNumber });
-
-  if (!account) {
-    return res.status(400).json({ message: "Account Not Found" });
-  }
-
-  if (account.balance < amount) {
-    return res.status(400).json({ message: "Insufficient Balance" });
-  }
-
-  account.balance -= amount;
-  await account.save();
-
-  res.json({ message: "Withdraw Successful", balance: account.balance });
-};
+exports.deleteAccount = async (req, res) => {
+try {
+const account = await Account.findByIdAndDelete(req.params.id);
+if (!account) {
+return res.status(404).json({ message: 'Account not found' });
+}
+res.status(200).json({ message: 'Account deleted successfully' });
+} catch (error) {
+res.status(500).json({ message: error.message });
+}};
